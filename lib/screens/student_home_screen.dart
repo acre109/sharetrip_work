@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import '../services/sharetrip_service.dart';
 import '../core/constants/app_colors.dart';
 import '../widgets/live_map_view.dart'; // IMPORT PARA SA TOTOONG MAPA
 import 'student_find_ride_screen.dart'; 
 import 'student_my_rides_screen.dart';
 import 'student_notifications_screen.dart';
 import 'student_profile_screen.dart';
+import 'sharetrip_messages_screen.dart';
 
 class StudentHomeScreen extends StatefulWidget {
   const StudentHomeScreen({super.key});
@@ -33,6 +35,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
       ),
       const StudentNotificationsScreen(),   // Index 3: Notifications
       const StudentProfileScreen(),         // Index 4: Profile
+      const ShareTripMessagesScreen(),       // Index 5: Messages
     ];
   }
 
@@ -66,6 +69,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
           const BottomNavigationBarItem(icon: Icon(Icons.route_outlined), label: 'My Rides'),
           const BottomNavigationBarItem(icon: Icon(Icons.notifications_none), label: 'Notifications'),
           const BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Profile'),
+          const BottomNavigationBarItem(icon: Icon(Icons.chat_bubble_outline), label: 'Messages'),
         ],
       ),
     );
@@ -75,8 +79,21 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
 // ==========================================
 // WIDGET: HomeTabContent (Home Dashboard)
 // ==========================================
-class HomeTabContent extends StatelessWidget {
+class HomeTabContent extends StatefulWidget {
   const HomeTabContent({super.key});
+
+  @override
+  State<HomeTabContent> createState() => _HomeTabContentState();
+}
+
+class _HomeTabContentState extends State<HomeTabContent> {
+  late Future<Map<String, dynamic>?> _profileFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _profileFuture = ShareTripService.instance.getMyProfile();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -102,9 +119,19 @@ class HomeTabContent extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Good morning, Andrea',
-                      style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
+                    FutureBuilder<Map<String, dynamic>?>(
+                      future: _profileFuture,
+                      builder: (context, snapshot) {
+                        final name = (snapshot.data?['full_name'] as String?)?.trim();
+                        final firstName = (name == null || name.isEmpty) ? 'there' : name.split(' ').first;
+                        final hour = DateTime.now().hour;
+                        final greeting = hour < 12 ? 'Good morning' : (hour < 18 ? 'Good afternoon' : 'Good evening');
+                        return Expanded(child: Text(
+                          '$greeting, $firstName',
+                          maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
+                        ));
+                      },
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

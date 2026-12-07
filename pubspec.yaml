@@ -14,6 +14,8 @@ dependencies:
   latlong2: ^0.9.1
   geolocator: ^11.0.0
   supabase_flutter: ^2.18.3
+  url_launcher: ^6.3.2
+  shared_preferences: ^2.5.3
 
 dev_dependencies:
   flutter_test:

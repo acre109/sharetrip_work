@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/constants/app_colors.dart';
 import 'student_saved_places_screen.dart';
 import 'student_trip_history_screen.dart';
@@ -33,8 +34,8 @@ class StudentProfileScreen extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Text(
-                      'Andrea Jimenez',
+                    Text(
+                      (Supabase.instance.client.auth.currentUser?.userMetadata?['full_name'] as String?) ?? 'Student',
                       style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(width: 12),
@@ -78,11 +79,11 @@ class StudentProfileScreen extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  _buildStatItem('RIDES', '24'),
+                  _buildStatItem('RIDES', '—'),
                   _buildDivider(),
-                  _buildStatItem('RATING', '4.8'),
+                  _buildStatItem('RATING', '—'),
                   _buildDivider(),
-                  _buildStatItem('SAVED PLACES', '4'),
+                  _buildStatItem('SAVED PLACES', '—'),
                 ],
               ),
             ),
@@ -114,11 +115,11 @@ class StudentProfileScreen extends StatelessWidget {
                   ),
                   child: Column(
                     children: [
-                      _buildInfoRow('School Email', 'a.jimenez@cmdi.edu.ph'),
+                      _buildInfoRow('School Email', Supabase.instance.client.auth.currentUser?.email ?? 'Not available'),
                       const Divider(height: 24),
                       _buildInfoRow('School', 'CMDI Main Campus'),
                       const Divider(height: 24),
-                      _buildInfoRow('Course / Program', 'BS Information Technology'),
+                      _buildInfoRow('Course / Program', (Supabase.instance.client.auth.currentUser?.userMetadata?['course'] as String?) ?? 'Not provided'),
                       const Divider(height: 24),
                       _buildInfoRow('Year Level', '3rd Year'),
                     ],
@@ -175,7 +176,7 @@ class StudentProfileScreen extends StatelessWidget {
               height: 56,
               child: ElevatedButton(
                 onPressed: () {
-                  Navigator.popUntil(context, (route) => route.isFirst);
+                  Supabase.instance.client.auth.signOut().then((_) { if (context.mounted) Navigator.popUntil(context, (route) => route.isFirst); });
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFE53935),

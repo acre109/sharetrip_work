@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/constants/app_colors.dart';
+import '../core/constants/cmdi_courses.dart';
 import '../widgets/custom_textfield.dart';
 import '../widgets/live_map_view.dart'; // IMPORT PARA SA TOTOONG MAPA
 
@@ -12,12 +14,67 @@ class StudentEditProfileScreen extends StatefulWidget {
 
 class _StudentEditProfileScreenState extends State<StudentEditProfileScreen> {
   // Controllers
-  final TextEditingController _nameController = TextEditingController(text: 'Andrea Jimenez');
-  final TextEditingController _courseController = TextEditingController(text: 'BS Information Technology');
-  final TextEditingController _yearController = TextEditingController(text: '3rd Year');
-  final TextEditingController _emailController = TextEditingController(text: 'a.jimenez@cmdi.edu.ph');
-  final TextEditingController _contactController = TextEditingController(text: '09171234567');
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _courseController = TextEditingController();
+  final TextEditingController _yearController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _contactController = TextEditingController();
   final TextEditingController _pickupController = TextEditingController();
+
+  bool _loading = true;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser;
+    if (user == null) { if (mounted) setState(() => _loading = false); return; }
+    try {
+      final row = await client.from('profiles').select('full_name, contact_number, course, year_level, home_pickup_address').eq('id', user.id).maybeSingle();
+      if (row != null && mounted) {
+        _nameController.text = row['full_name']?.toString() ?? '';
+        _contactController.text = row['contact_number']?.toString() ?? '';
+        _courseController.text = row['course']?.toString() ?? '';
+        _yearController.text = row['year_level']?.toString() ?? '';
+        _pickupController.text = row['home_pickup_address']?.toString() ?? '';
+        _emailController.text = user.email ?? '';
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not load your profile.')));
+    } finally { if (mounted) setState(() => _loading = false); }
+  }
+
+  Future<void> _saveProfile() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+    if (_nameController.text.trim().isEmpty || !CmdiCourses.all.contains(_courseController.text)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter your name and select a valid CMDI course.')));
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await Supabase.instance.client.from('profiles').update({
+        'full_name': _nameController.text.trim(),
+        'contact_number': _contactController.text.trim(),
+        'course': _courseController.text,
+        'year_level': _yearController.text.trim(),
+        'home_pickup_address': _pickupController.text.trim(),
+      }).eq('id', user.id);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated successfully.')));
+        Navigator.pop(context, true);
+      }
+    } on PostgrestException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save profile: ${e.message}')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not save profile. Check your connection.')));
+    } finally { if (mounted) setState(() => _saving = false); }
+  }
 
   @override
   void dispose() {
@@ -34,7 +91,7 @@ class _StudentEditProfileScreenState extends State<StudentEditProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SingleChildScrollView(
+      body: _loading ? const Center(child: CircularProgressIndicator()) : SingleChildScrollView(
         child: Column(
           children: [
             // ==========================================
@@ -128,10 +185,15 @@ class _StudentEditProfileScreenState extends State<StudentEditProfileScreen> {
                   const SizedBox(height: 16),
 
                   _buildLabel('Course'),
-                  CustomTextField(
-                    hint: 'Enter course',
-                    icon: Icons.school_outlined,
-                    controller: _courseController,
+                  DropdownButtonFormField<String>(
+                    value: CmdiCourses.all.contains(_courseController.text) ? _courseController.text : null,
+                    decoration: const InputDecoration(
+                      hintText: 'Select your CMDI course',
+                      prefixIcon: Icon(Icons.school_outlined),
+                      border: OutlineInputBorder(),
+                    ),
+                    items: CmdiCourses.all.map((course) => DropdownMenuItem(value: course, child: Text(course))).toList(),
+                    onChanged: (value) => _courseController.text = value ?? '',
                   ),
                   const SizedBox(height: 16),
 
@@ -149,6 +211,7 @@ class _StudentEditProfileScreenState extends State<StudentEditProfileScreen> {
                     icon: Icons.email_outlined,
                     keyboardType: TextInputType.emailAddress,
                     controller: _emailController,
+                    enabled: false,
                   ),
                   const SizedBox(height: 16),
 
@@ -201,19 +264,14 @@ class _StudentEditProfileScreenState extends State<StudentEditProfileScreen> {
                         child: SizedBox(
                           height: 56,
                           child: ElevatedButton(
-                            onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Profile updated successfully!')),
-                              );
-                              Navigator.pop(context);
-                            },
+                            onPressed: _saving ? null : _saveProfile,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.primaryPurple,
                               foregroundColor: Colors.white,
                               elevation: 0,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             ),
-                            child: const Text('Save Changes', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                            child: _saving ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Save Changes', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                           ),
                         ),
                       ),

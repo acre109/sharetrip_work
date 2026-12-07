@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
+import '../core/constants/cmdi_courses.dart';
 import '../widgets/custom_textfield.dart';
 import 'driver_vehicle_screen.dart';
 
@@ -12,14 +13,7 @@ class DriverRegisterScreen extends StatefulWidget {
 
 class _DriverRegisterScreenState extends State<DriverRegisterScreen> {
   String? _selectedCourse;
-  final List<String> _courses = [
-    'BS Computer Science',
-    'BS Information Technology',
-    'BS Civil Engineering',
-    'BS Accountancy',
-    'BS Nursing',
-    'Bachelor of Secondary Education',
-  ];
+  final List<String> _courses = CmdiCourses.all;
 
   // Controllers
   final TextEditingController _nameController = TextEditingController();

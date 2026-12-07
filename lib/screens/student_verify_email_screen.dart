@@ -108,12 +108,33 @@ class _StudentVerifyEmailScreenState extends State<StudentVerifyEmailScreen> {
   }
 
   Future<void> _resendCode() async {
-    // Note: Supabase doesn't have a direct "resend OTP" for signup.
-    // The user would typically need to sign up again or you'd implement a custom resend flow.
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please wait for the code or sign up again if expired.')),
+    if (_isLoading || _secondsRemaining > 0) return;
+    setState(() => _isLoading = true);
+    try {
+      await Supabase.instance.client.auth.resend(
+        type: OtpType.signup,
+        email: widget.email,
       );
+      for (final controller in _controllers) {
+        controller.clear();
+      }
+      if (mounted) {
+        setState(() => _isError = false);
+        _startTimer();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('A new verification code has been sent.')),
+        );
+      }
+    } on AuthException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message), backgroundColor: Colors.red),
+      );
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not resend the code. Please try again.')),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 

@@ -20,7 +20,7 @@ class _DriverVerifyEmailScreenState extends State<DriverVerifyEmailScreen> {
 
   bool _isError = false;
   bool _isLoading = false;
-  int _secondsRemaining = 42;
+  int _secondsRemaining = 60;
   Timer? _timer;
 
   @override
@@ -44,7 +44,7 @@ class _DriverVerifyEmailScreenState extends State<DriverVerifyEmailScreen> {
   void _startTimer() {
     _timer?.cancel();
     setState(() {
-      _secondsRemaining = 42;
+      _secondsRemaining = 60;
     });
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_secondsRemaining > 0) {
@@ -108,10 +108,33 @@ class _DriverVerifyEmailScreenState extends State<DriverVerifyEmailScreen> {
   }
 
   Future<void> _resendCode() async {
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please wait for the code or sign up again if expired.')),
+    if (_isLoading) return;
+    setState(() => _isLoading = true);
+    try {
+      await Supabase.instance.client.auth.resend(
+        type: OtpType.signup,
+        email: widget.email,
       );
+      if (mounted) {
+        _startTimer();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('A new verification code has been requested. Check your inbox and spam folder.')),
+        );
+      }
+    } on AuthException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not resend code: ${e.message}'), backgroundColor: Colors.red),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not resend code: $e'), backgroundColor: Colors.red),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 

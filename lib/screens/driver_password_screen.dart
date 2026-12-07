@@ -96,8 +96,30 @@ class _DriverPasswordScreenState extends State<DriverPasswordScreen> {
           'vehicle_color': widget.vehicleColor,
         },
       );
-      if (response.user != null && mounted) {
-        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => DriverVerifyEmailScreen(email: widget.email)));
+      final user = response.user;
+      if (user == null) {
+        throw const AuthException('Supabase did not return a user. Please try again.');
+      }
+
+      // Supabase can return an obfuscated user with no identities when this
+      // email is already registered. That is not a new signup and no OTP is sent.
+      if (user.identities != null && user.identities!.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('This email is already registered. Please log in instead.'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+        return;
+      }
+
+      if (mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => DriverVerifyEmailScreen(email: widget.email)),
+        );
       }
     } on AuthException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message), backgroundColor: Colors.red));

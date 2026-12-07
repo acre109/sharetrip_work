@@ -18,4 +18,17 @@ class AppColors {
   static const Color hintText = Color(0xFFB0B0C0);
   static const Color iconColor = Color(0xFF7A7A8C);
   static const Color greenAccent = Colors.greenAccent;
+
+  // Compatibility aliases used by restored messaging screens.
+  static const Color background = bgLight;
+  static const Color border = inputBorder;
+  static const Color danger = Colors.red;
+  static const Color primary = primaryPurple;
+  static const Color textPrimary = textDark;
+  static const Color textSecondary = textGrey;
+  static const LinearGradient headerGradient = LinearGradient(
+    colors: [headerNavy, headerDark],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
 }

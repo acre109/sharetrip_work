@@ -7,6 +7,7 @@ class CustomTextField extends StatelessWidget {
   final bool isPassword;
   final TextInputType keyboardType;
   final TextEditingController? controller; // BAGONG DAGDAG
+  final bool enabled;
 
   const CustomTextField({
     super.key,
@@ -15,12 +16,14 @@ class CustomTextField extends StatelessWidget {
     this.isPassword = false,
     this.keyboardType = TextInputType.text,
     this.controller, // BAGONG DAGDAG
+    this.enabled = true,
   });
 
   @override
   Widget build(BuildContext context) {
     return TextField(
       controller: controller, // BAGONG DAGDAG
+      enabled: enabled,
       obscureText: isPassword,
       keyboardType: keyboardType,
       decoration: InputDecoration(

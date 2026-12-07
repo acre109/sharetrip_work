@@ -4,6 +4,7 @@ import 'driver_my_trips_screen.dart';
 import 'driver_requests_screen.dart';
 import 'driver_notifications_screen.dart';
 import 'driver_post_ride_screen.dart';
+import 'sharetrip_messages_screen.dart';
 
 class DriverHomeScreen extends StatefulWidget {
   const DriverHomeScreen({super.key});
@@ -29,6 +30,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
             const DriverRequestsScreen(),             // Index 2: Requests
             const DriverNotificationsScreen(), // Index 3: Notifications
             const DriverPostRideScreen(),             // Index 4: Vehicle profile
+            const ShareTripMessagesScreen(),           // Index 5: Messages
           ],
         ),
       ),
@@ -51,6 +53,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           const BottomNavigationBarItem(icon: Icon(Icons.people_outline), label: 'Requests'),
           const BottomNavigationBarItem(icon: Icon(Icons.notifications_none), label: 'Notifications'),
           const BottomNavigationBarItem(icon: Icon(Icons.directions_car_outlined), label: 'Vehicle'),
+          const BottomNavigationBarItem(icon: Icon(Icons.chat_bubble_outline), label: 'Messages'),
         ],
       ),
     );

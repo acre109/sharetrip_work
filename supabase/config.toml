@@ -1,0 +1,5 @@
+[functions.create-ride-request]
+verify_jwt = true
+
+[functions.expire-dispatches]
+verify_jwt = false

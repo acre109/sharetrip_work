@@ -18,7 +18,7 @@ Flutter student and driver app with Supabase authentication, database workflows,
 ## 1. Create the new Supabase project
 
 1. Create a new Supabase project.
-2. Open **SQL Editor** and run `supabase/migrations/001_sharetrip_v2.sql`.
+2. Open **SQL Editor** and run migrations `001_sharetrip_v2.sql` through `005_saved_places.sql` in numerical order. For the already-configured hosted project, migration 004 has already been applied; run only the new `005_saved_places.sql`.
 3. In Authentication settings, configure email confirmation / OTP to match the existing app flow.
 4. Deploy the Edge Functions:
 
@@ -77,3 +77,14 @@ Only the Supabase project URL and publishable/anon key belong in the Flutter app
 - Admin analytics currently supports date-range filtering. Academic-year and semester presets should be mapped to CMDI's official academic calendar before those filters are added.
 - The existing driver document-upload controls are still placeholders. The admin verification screen currently reviews the driver's saved vehicle/profile details, not uploaded OR/CR or license files.
 - A Flutter SDK was not available in the editing environment. The project archive and source structure were checked, but `flutter analyze`, `flutter test`, and a device build still need to be run locally.
+
+
+## Latest backend integration patch
+
+- Emergency contacts now read/write `public.emergency_contacts` for the signed-in account. The driver SOS action uses the saved primary contact and still opens the SMS composer for user confirmation.
+- Incident report form now inserts into `public.incident_reports` using the authenticated user ID and the database's allowed incident categories.
+- Student trip history now loads the signed-in student's real `ride_requests`; the previous hardcoded sample rides were removed.
+- Saved Places now uses `public.saved_places` with owner-only RLS. Apply migration `005_saved_places.sql` before opening that screen. Saved places currently store labels and addresses; map-pin coordinates/editing integration can be extended later.
+- The support chat prototype's fabricated conversation and automatic staff reply were removed. The screen now clearly indicates that support chat is not connected instead of pretending a message was delivered.
+
+The archive intentionally excludes generated Flutter build output. Run `flutter pub get`, `flutter analyze`, and a device build locally. This environment does not have the Flutter/Dart SDK, so compilation has not been verified here.

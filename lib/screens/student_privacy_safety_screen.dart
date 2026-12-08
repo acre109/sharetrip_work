@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
+import 'safety_management_screen.dart';
 
 class StudentPrivacySafetyScreen extends StatefulWidget {
   const StudentPrivacySafetyScreen({super.key});
@@ -157,10 +158,12 @@ class _StudentPrivacySafetyScreenState extends State<StudentPrivacySafetyScreen>
                           title: 'Emergency Contact',
                           subtitle: 'Notify contact in emergencies',
                           value: _emergencyContact,
-                          onChanged: (val) {
-                            setState(() {
-                              _emergencyContact = val;
-                            });
+                          onChanged: (val) async {
+                            setState(() => _emergencyContact = val);
+                            if (val) {
+                              await Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyContactsScreen()));
+                              if (mounted) setState(() => _emergencyContact = false);
+                            }
                           },
                         ),
                         const Divider(height: 1, indent: 16, endIndent: 16),
@@ -217,7 +220,11 @@ class _StudentPrivacySafetyScreenState extends State<StudentPrivacySafetyScreen>
       ),
       trailing: const Icon(Icons.chevron_right, color: AppColors.textGrey, size: 20),
       onTap: () {
-        // TODO: Navigation Logic
+        if (title == 'Report a User') {
+          Navigator.push(context, MaterialPageRoute(builder: (_) => const IncidentReportScreen()));
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Blocked-user management is not available yet.')));
+        }
       },
     );
   }

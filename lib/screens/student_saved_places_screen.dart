@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class StudentSavedPlacesScreen extends StatefulWidget {
   const StudentSavedPlacesScreen({super.key});
@@ -9,71 +10,88 @@ class StudentSavedPlacesScreen extends StatefulWidget {
 }
 
 class _StudentSavedPlacesScreenState extends State<StudentSavedPlacesScreen> {
-  // Sample data ng Saved Places
-  List<Map<String, String>> _savedPlaces = [
-    {'id': '1', 'label': 'Home', 'address': 'Bitin, Bay'},
-    {'id': '2', 'label': 'School', 'address': 'CMDI Main Campus'},
-    {'id': '3', 'label': 'Tranca Terminal', 'address': 'Tranca, Bay'},
-  ];
+  final _client = Supabase.instance.client;
+  List<Map<String, dynamic>> _savedPlaces = [];
+  bool _loading = true;
+  String? _error;
 
-  void _deletePlace(String id) {
-    setState(() {
-      _savedPlaces.removeWhere((place) => place['id'] == id);
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Place removed')),
-    );
+  @override
+  void initState() { super.initState(); _loadPlaces(); }
+
+  Future<void> _loadPlaces() async {
+    final user = _client.auth.currentUser;
+    if (user == null) { setState(() { _loading = false; _error = 'Please sign in to view saved places.'; }); return; }
+    try {
+      final rows = await _client.from('saved_places').select().eq('user_id', user.id).order('created_at');
+      if (mounted) setState(() { _savedPlaces = List<Map<String, dynamic>>.from(rows); _loading = false; _error = null; });
+    } catch (e) {
+      if (mounted) setState(() { _loading = false; _error = 'Could not load saved places: $e'; });
+    }
   }
 
-  void _addPlace() {
-    // Simpleng dialog para mag-add ng place
-    final TextEditingController labelController = TextEditingController();
-    final TextEditingController addressController = TextEditingController();
+  Future<void> _deletePlace(String id) async {
+    try {
+      await _client.from('saved_places').delete().eq('id', id).eq('user_id', _client.auth.currentUser!.id);
+      await _loadPlaces();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Place removed')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not remove place: $e')));
+    }
+  }
 
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Add New Place'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: labelController,
-                decoration: const InputDecoration(labelText: 'Label (e.g. Home, Gym)'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: addressController,
-                decoration: const InputDecoration(labelText: 'Address'),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                if (labelController.text.isNotEmpty && addressController.text.isNotEmpty) {
-                  setState(() {
-                    _savedPlaces.add({
-                      'id': DateTime.now().toString(),
-                      'label': labelController.text,
-                      'address': addressController.text,
-                    });
-                  });
-                  Navigator.pop(context);
-                }
-              },
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryPurple),
-              child: const Text('Add'),
-            ),
-          ],
-        );
-      },
-    );
+  Future<void> _editPlace(Map<String, dynamic> place) async {
+    final label = TextEditingController(text: place['label']?.toString() ?? '');
+    final address = TextEditingController(text: place['address']?.toString() ?? '');
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Edit saved place'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: label, decoration: const InputDecoration(labelText: 'Label')),
+        TextField(controller: address, decoration: const InputDecoration(labelText: 'Address')),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+        ElevatedButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Save'))],
+    ));
+    if (saved == true && label.text.trim().isNotEmpty && address.text.trim().isNotEmpty) {
+      try {
+        await _client.from('saved_places').update({'label': label.text.trim(), 'address': address.text.trim()})
+            .eq('id', place['id']).eq('user_id', _client.auth.currentUser!.id);
+        await _loadPlaces();
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update place: $e')));
+      }
+    }
+    label.dispose();
+    address.dispose();
+  }
+
+  Future<void> _addPlace() async {
+    final labelController = TextEditingController();
+    final addressController = TextEditingController();
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Add New Place'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: labelController, decoration: const InputDecoration(labelText: 'Label (e.g. Home, School)')),
+        const SizedBox(height: 10),
+        TextField(controller: addressController, decoration: const InputDecoration(labelText: 'Address')),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+        ElevatedButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Add'))],
+    ));
+    if (saved == true) {
+      final user = _client.auth.currentUser;
+      if (user == null || labelController.text.trim().isEmpty || addressController.text.trim().isEmpty) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter both a label and address.')));
+      } else {
+        try {
+          await _client.from('saved_places').insert({'user_id': user.id, 'label': labelController.text.trim(), 'address': addressController.text.trim()});
+          await _loadPlaces();
+        } catch (e) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save place: $e')));
+        }
+      }
+    }
+    labelController.dispose();
+    addressController.dispose();
   }
 
   @override
@@ -130,7 +148,10 @@ class _StudentSavedPlacesScreenState extends State<StudentSavedPlacesScreen> {
           // LIST OF SAVED PLACES
           // ==========================================
           Expanded(
-            child: ListView.separated(
+            child: _loading ? const Center(child: CircularProgressIndicator()) : _error != null
+              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!, textAlign: TextAlign.center)))
+              : _savedPlaces.isEmpty ? const Center(child: Text('No saved places yet.'))
+              : RefreshIndicator(onRefresh: _loadPlaces, child: ListView.separated(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               itemCount: _savedPlaces.length,
               separatorBuilder: (context, index) => const SizedBox(height: 12),
@@ -157,12 +178,12 @@ class _StudentSavedPlacesScreenState extends State<StudentSavedPlacesScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              place['label']!,
+                              place['label']?.toString() ?? 'Place',
                               style: const TextStyle(color: AppColors.textDark, fontSize: 15, fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              place['address']!,
+                              place['address']?.toString() ?? '',
                               style: const TextStyle(color: AppColors.textGrey, fontSize: 13),
                             ),
                           ],
@@ -172,21 +193,19 @@ class _StudentSavedPlacesScreenState extends State<StudentSavedPlacesScreen> {
                       // Edit Button
                       IconButton(
                         icon: const Icon(Icons.edit_outlined, color: AppColors.primaryPurple, size: 20),
-                        onPressed: () {
-                          // TODO: Edit logic
-                        },
+                        onPressed: () => _editPlace(place),
                       ),
                       
                       // Delete Button
                       IconButton(
                         icon: const Icon(Icons.close, color: Colors.red, size: 20),
-                        onPressed: () => _deletePlace(place['id']!),
+                        onPressed: () => _deletePlace(place['id'].toString()),
                       ),
                     ],
                   ),
                 );
               },
-            ),
+            )),
           ),
 
           // ==========================================
